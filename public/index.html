@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AC Maintenance Monitor</title>
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="style.css">
+    <!-- Firebase SDK (Compat v9) -->
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-storage-compat.js"></script>
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body class="light-theme">
+    
+    <!-- Background Decor -->
+    <div class="blob blob-1"></div>
+    <div class="blob blob-2"></div>
+    
+    <div class="app-container">
+        <!-- HEADER -->
+        <header class="glass-header">
+            <div class="logo">
+                <i class="fa-solid fa-snowflake" style="color: #00ffcc;"></i>
+                <h1>AC Maintenance <span class="accent">Monitor</span></h1>
+            </div>
+            <div class="user-controls">
+                <span id="user-role-badge" class="badge hidden"></span>
+                <button id="btn-logout" class="btn btn-sm btn-outline hidden"><i class="fa-solid fa-right-from-bracket"></i> Logout</button>
+            </div>
+        </header>
+
+        <main id="main-content">
+            <!-- 1. LOGIN VIEW -->
+            <section id="login-view" class="view-section active">
+                <div class="glass-card login-card">
+                    <h2>Welcome to Maintenance Routine</h2>
+                    <p>Pilih peran Anda untuk masuk ke sistem.</p>
+                    
+                    <div class="role-selector">
+                        <button class="role-btn" data-role="branch">
+                            <i class="fa-solid fa-shop"></i>
+                            <span>Cabang (ASC)</span>
+                        </button>
+                        <button class="role-btn" data-role="admin">
+                            <i class="fa-solid fa-user-shield"></i>
+                            <span>Admin / Infra</span>
+                        </button>
+                    </div>
+
+                    <div id="pin-container" class="hidden" style="margin-top: 20px;">
+                        <input type="password" id="pin-input" placeholder="Masukkan PIN Admin" class="glass-input">
+                        <button id="btn-submit-pin" class="btn btn-primary" style="width: 100%; margin-top: 10px;">Masuk</button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 2. BRANCH VIEW -->
+            <section id="branch-view" class="view-section hidden">
+                <div class="glass-card">
+                    <div class="section-header">
+                        <h2><i class="fa-solid fa-clipboard-list"></i> Form Evidence Maintenance AC</h2>
+                        <p>Silakan isi evidence maintenance sesuai dengan siklus cabang Anda.</p>
+                    </div>
+                    
+                    <div class="form-grid">
+                        <div class="input-group">
+                            <label>Pilih Cabang</label>
+                            <select id="branch-select" class="glass-input">
+                                <option value="" disabled selected>-- Memuat Data Cabang --</option>
+                            </select>
+                        </div>
+                        <div class="input-group">
+                            <label>Bulan Laporan</label>
+                            <input type="text" id="report-month" class="glass-input" readonly>
+                        </div>
+                    </div>
+
+                    <div id="branch-info" class="info-box hidden" style="margin-top: 15px;">
+                        <!-- Auto populated branch info like Total AC, Alat Cuci -->
+                    </div>
+
+                    <!-- Form Kondisi AC (V2) -->
+                    <div id="ac-condition-form" class="hidden" style="background-color: #fff; border: 1px solid var(--border-color); border-left: 4px solid var(--primary); padding: 15px; margin-top: 15px; border-radius: 6px;">
+                        <h3 style="font-size: 14px; margin-bottom: 10px;">Laporan Kondisi AC Bulan Ini</h3>
+                        <div style="display: flex; gap: 15px; flex-wrap: wrap;">
+                            <div style="flex: 1; min-width: 120px;">
+                                <label style="font-size: 12px; color: var(--text-muted); display: block; margin-bottom: 5px;">Berapa AC Normal?</label>
+                                <input type="number" id="input-ac-normal" class="glass-input" placeholder="0" min="0">
+                            </div>
+                            <div style="flex: 1; min-width: 120px;">
+                                <label style="font-size: 12px; color: var(--text-muted); display: block; margin-bottom: 5px;">Berapa AC Rusak?</label>
+                                <input type="number" id="input-ac-rusak" class="glass-input" placeholder="0" readonly style="background: #f8f9fa;">
+                            </div>
+                        </div>
+                        <div style="margin-top: 10px;">
+                            <label style="font-size: 12px; color: var(--text-muted); display: block; margin-bottom: 5px;">Keterangan AC Rusak (Jika Ada)</label>
+                            <input type="text" id="input-ac-remark" class="glass-input" placeholder="Misal: AC 2 mati total">
+                        </div>
+                        <button id="btn-generate-cards" class="btn btn-primary" style="margin-top: 15px; width: 100%;">Lanjut Lapor Evidence</button>
+                    </div>
+
+                    <div id="ac-cards-container" class="cards-grid hidden" style="margin-top: 20px;">
+                        <!-- Cards will be generated here -->
+                    </div>
+                    
+                    <button id="btn-submit-evidence" class="btn btn-success hidden" style="width: 100%; margin-top: 20px; font-size: 16px; padding: 15px;">
+                        <i class="fa-solid fa-cloud-arrow-up"></i> Submit Evidence
+                    </button>
+                </div>
+            </section>
+
+            <!-- 3. ADMIN VIEW -->
+            <section id="admin-view" class="view-section hidden">
+            <div class="admin-tabs" style="display: flex; gap: 10px; margin-bottom: 20px; border-bottom: 1px solid var(--border-color); padding-bottom: 10px;">
+                <button class="btn btn-primary" id="tab-laporan">Laporan Evidence</button>
+                <button class="btn btn-outline" id="tab-kelola">Kelola Cabang</button>
+            </div>
+
+            <!-- TAB 1: LAPORAN EVIDENCE -->
+            <div id="admin-tab-laporan">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 10px;">
+                    <div>
+                        <h2 style="font-size: 18px; color: var(--text-main); margin-bottom: 5px;">Dashboard Pemantauan AC</h2>
+                        <div class="badge badge-admin" style="font-size: 14px;" id="admin-month"></div>
+                    </div>
+                </div>
+
+                <div class="admin-grid" style="margin-bottom: 20px;">
+                    <div class="glass-card stat-card">
+                        <h3>Total Cabang</h3>
+                        <div class="stat-value" id="stat-total">0</div>
+                    </div>
+                    <div class="glass-card stat-card success">
+                        <h3>Selesai</h3>
+                        <div class="stat-value" id="stat-done">0</div>
+                    </div>
+                    <div class="glass-card stat-card warning">
+                        <h3>Menunggu</h3>
+                        <div class="stat-value" id="stat-wait">0</div>
+                    </div>
+                    <div class="glass-card stat-card" style="border-color: #feefe3; background-color: #feefe3;">
+                        <h3 style="color: #e55100;">Revisi</h3>
+                        <div class="stat-value" id="stat-revisi" style="color: #e55100;">0</div>
+                    </div>
+                    <div class="glass-card stat-card danger">
+                        <h3>Terlambat</h3>
+                        <div class="stat-value" id="stat-late">0</div>
+                    </div>
+                </div>
+                
+                <!-- Statistik Per Asmen (Chart) -->
+                <h3 style="font-size: 16px; margin-bottom: 10px; color: var(--text-main);">Statistik Progress Area (Asmen)</h3>
+                <div style="background: #fff; border: 1px solid var(--border-color); border-radius: 8px; padding: 20px; margin-bottom: 20px; box-shadow: 0 1px 2px rgba(0,0,0,0.05);">
+                    <canvas id="asmen-chart" style="width: 100%; height: 300px;"></canvas>
+                </div>
+
+                <div id="admin-tables-container" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(450px, 1fr)); gap: 20px;">
+                    <!-- Tables per Asmen will be injected here via JS -->
+                </div>
+            </div>
+
+            <!-- TAB 2: KELOLA CABANG -->
+            <div id="admin-tab-kelola" class="hidden">
+                <h2 style="font-size: 18px; color: var(--text-main); margin-bottom: 20px;">Kelola Data Cabang</h2>
+                
+                <div class="branch-info-box" style="background: #fff; margin-bottom: 20px;">
+                    <h3 style="font-size: 15px; margin-bottom: 15px;" id="form-cabang-title">Tambah Cabang Baru</h3>
+                    <div style="display: flex; gap: 15px; flex-wrap: wrap; align-items: flex-end;">
+                        <div class="form-group" style="margin-bottom: 0;">
+                            <label class="form-label">Kode Cabang</label>
+                            <input type="text" id="manage-code" class="form-input" placeholder="Misal: 002-PNK">
+                        </div>
+                        <div class="form-group" style="margin-bottom: 0;">
+                            <label class="form-label">Nama Asmen</label>
+                            <input type="text" id="manage-asmen" class="form-input" placeholder="Nama Asmen">
+                        </div>
+                        <div class="form-group" style="margin-bottom: 0;">
+                            <label class="form-label">Total AC</label>
+                            <input type="number" id="manage-total-ac" class="form-input" placeholder="0" min="1">
+                        </div>
+                        <div class="form-group" style="margin-bottom: 0;">
+                            <label class="form-label">Email PIC / Ka. Cabang</label>
+                            <input type="email" id="manage-email" class="form-input" placeholder="email@samsung.com">
+                        </div>
+                        <div class="form-group" style="margin-bottom: 0;">
+                            <label class="form-label">No WA PIC (Gunakan 62)</label>
+                            <input type="text" id="manage-wa" class="form-input" placeholder="62812345678">
+                        </div>
+                        <div class="form-group" style="margin-bottom: 0;">
+                            <label class="form-label">Punya Alat Cuci?</label>
+                            <select id="manage-alat-cuci" class="form-input">
+                                <option value="true">Ya (Siklus 1 Bulan)</option>
+                                <option value="false">Tidak (Siklus 4 Bulan)</option>
+                            </select>
+                        </div>
+                        <button id="btn-save-branch" class="btn btn-primary">Simpan Cabang</button>
+                        <button id="btn-cancel-branch" class="btn btn-outline hidden">Batal Edit</button>
+                    </div>
+                </div>
+
+                <div class="table-container">
+                    <table class="glass-table">
+                        <thead>
+                            <tr>
+                                <th>Kode Cabang</th>
+                                <th>Asmen</th>
+                                <th>Total AC</th>
+                                <th>Alat Cuci</th>
+                                <th>Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody id="manage-table-body">
+                            <!-- Data cabang dimuat lewat JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="toast hidden"></div>
+
+    <!-- Modal for Photo Viewer -->
+    <div id="photo-modal" class="modal-overlay hidden">
+        <div class="glass-card modal-card">
+            <div class="modal-header">
+                <h3 id="modal-title">Evidence AC</h3>
+                <button id="btn-close-modal" class="btn-icon"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="modal-body" id="modal-body">
+                <!-- Content will be injected here -->
+            </div>
+            <div class="modal-footer hidden" id="modal-footer" style="margin-top: 20px; text-align: center; border-top: 1px solid var(--border-color); padding-top: 15px;">
+                <button id="btn-reset-report" class="btn btn-outline" style="color: #ea4335; border-color: #fce8e6; background-color: #fce8e6;"><i class="fa-solid fa-trash-can"></i> Tolak & Hapus Laporan Ini</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>

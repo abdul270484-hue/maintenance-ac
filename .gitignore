@@ -1,0 +1,6 @@
+node_modules/
+.wwebjs_auth/
+.wwebjs_cache/
+.firebase/
+Bot_JARVIS_AC.zip
+*.log
